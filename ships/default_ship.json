@@ -1,0 +1,13 @@
+{
+  "name": "MV Jalopy",
+  "version": 1,
+  "rooms": [
+    { "name": "Bridge",             "rect": [0.0,     0.6667, 0.3333, 1.0   ] },
+    { "name": "Living Quarters",    "rect": [0.0,     0.3333, 0.3333, 0.6667] },
+    { "name": "Cargo Hold",         "rect": [0.0,     0.0,    0.3333, 0.3333] },
+    { "name": "Jump Spine Chamber", "rect": [0.3333,  0.3333, 0.6667, 0.6667] },
+    { "name": "Life Support",       "rect": [0.6667,  0.6667, 1.0,    1.0   ] },
+    { "name": "Engine Bay",         "rect": [0.6667,  0.3333, 1.0,    0.6667] },
+    { "name": "Reactor Core",       "rect": [0.6667,  0.0,    1.0,    0.3333] }
+  ]
+}

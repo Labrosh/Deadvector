@@ -45,13 +45,17 @@ A quarantined star‑system littered with derelicts and unmanned depots. You are
 ```bash
 # clone & run prototype
 pip install -r requirements.txt
-python deadvector.py
+python gui.py           # Minimal GUI
+# or
+python deadvector.py    # Console
 ```
 
-1. Select difficulty (Easy | Medium | Hard).
-2. Click "Trigger Malfunction" to start.
-3. Follow the AI's instructions or consult the PDF Event Deck.
-4. Roll a d6 / d20 as prompted and click "Apply Result".
+1. Pick a difficulty (Easy | Medium | Hard).
+2. Click "Random Event" or select an event from the list.
+2a. Optional: Click a room on the blueprint to filter events by subsystem (Clear Filter restores all).
+2b. Optional: Customize the ship layout by editing ships/default_ship.json (normalized 0..1 rectangles).
+3. Click "Roll d20" to resolve; read the narration and outcome.
+4. If a follow-up is shown, you can manually select it next.
 
 ## Gameplay Mechanics
 
@@ -69,9 +73,17 @@ python deadvector.py
 
 ### Malfunction Events
 
-Defined in `/events/*.yaml`. Each file contains:
+Defined in `/events/*.yml`. Each file contains:
 
-- id, subsystem, severity, difficulty_text, ai_opening, failure_consequence.
+- id
+- name
+- type
+- subsystem
+- severity
+- difficulty: { easy, medium, hard }
+- ai_opening
+- narration: { critical_success, success, partial_success, fail }
+- follow_up (optional)
 
 ### Difficulty & Severity
 
@@ -80,13 +92,14 @@ Defined in `/events/*.yaml`. Each file contains:
 
 ### Dice Resolution
 
-Default table (tweak in rules.yaml):
-
-| d20 Roll | Outcome |
-|----------|---------|
-| 1‑5 | Fail — escalate severity |
-| 6‑14 | Partial — fix but spawn a new Minor event |
-| 15‑20 | Success — subsystem stable |
+Difficulty-driven thresholds (matches code in deadvector.py):
+- Easy: success on 10+
+- Medium: success on 12+
+- Hard: success on 14+
+- Critical success: roll >= threshold + 7
+- Success: roll >= threshold
+- Partial success: threshold - 5 <= roll < threshold
+- Fail: roll < threshold - 5
 
 ### Health & Integrity (Win / Lose Conditions)
 
@@ -105,7 +118,18 @@ Both pools can be healed/repaired between events if spare parts or med‑kits ar
 
 ### Installation & Run
 
-See [Quickstart](#quickstart) or run `python gui.py --help` for options.
+Recommended setup:
+```bash
+python3 -m venv .venv
+./.venv/bin/python -m pip install -r requirements.txt
+./.venv/bin/python gui.py     # Minimal GUI
+# or
+./.venv/bin/python deadvector.py   # Console prototype
+```
+
+Notes:
+- requirements.txt includes the extra index for PySimpleGUI 5.x, so a normal install works.
+- Run `python gui.py --help` for options (themes, etc.).
 
 #### Built‑in Narration Tiers
 
@@ -123,11 +147,43 @@ GM draws events, reads only the matching difficulty hint aloud, adjudicates dice
 
 ## Extending Content (YAML Files)
 
-1. Copy `events/template.yaml` → `events/NEW.yaml`.
+1. Copy `events/event_template.yml` → `events/NEW-ID.yml`
+2. Fill in fields; ensure a unique `id` (e.g., ELEC-001), correct `subsystem`, and `severity` (Minor | Major | Critical).
+3. Restart the app — all `events/*.yml` files are auto-loaded.
 
-2. Fill in fields & add to `events/index.yaml`.
+## Ship Builder (JSON Layout)
 
-3. Restart the app — your event is live.
+The GUI renders a programmatic ship blueprint from a simple JSON file:
+
+- Path: ships/default_ship.json
+- Schema:
+  - name: string
+  - version: number
+  - rooms: array of:
+    - name: string (must match a subsystem string used in events)
+    - rect: [x1, y1, x2, y2] with values normalized in 0..1 within the ship area
+
+Example:
+```json
+{
+  "name": "MV Jalopy",
+  "version": 1,
+  "rooms": [
+    { "name": "Bridge",             "rect": [0.0,     0.6667, 0.3333, 1.0   ] },
+    { "name": "Living Quarters",    "rect": [0.0,     0.3333, 0.3333, 0.6667] },
+    { "name": "Cargo Hold",         "rect": [0.0,     0.0,    0.3333, 0.3333] },
+    { "name": "Jump Spine Chamber", "rect": [0.3333,  0.3333, 0.6667, 0.6667] },
+    { "name": "Life Support",       "rect": [0.6667,  0.6667, 1.0,    1.0   ] },
+    { "name": "Engine Bay",         "rect": [0.6667,  0.3333, 1.0,    0.6667] },
+    { "name": "Reactor Core",       "rect": [0.6667,  0.0,    1.0,    0.3333] }
+  ]
+}
+```
+
+Notes:
+- Rects are normalized; the GUI scales to the canvas size automatically.
+- Names should match subsystem strings used in event YAMLs so filtering ties to content.
+- A PNG blueprint can still be used as a fallback, but JSON layouts are preferred for precision and modding.
 
 ## Contributing
 
@@ -201,13 +257,33 @@ These are ambitious or experimental features not required for a 1.0 release. Par
   - Six event types covering all ship systems
   - Clean fault→diagnose→resolve gameplay loop
 
-### Loop 2 (Minimal GUI) - NEXT
+### Loop 2 (Minimal GUI) - COMPLETED
 
-- Planned Features:
+- Features:
   - PySimpleGUI interface
   - Event list display
-  - Roll button
-  - Outcome display
+  - Random Event and Roll d20 buttons
+  - Outcome and follow-up display
+  - Difficulty selector with live threshold label
+
+### Loop 3 (Blueprint Clicks) - COMPLETED
+
+- Features:
+  - Programmatic ship blueprint rendered from ships/default_ship.json (normalized grid)
+  - Clickable room regions set an Active Filter and draw a highlight rectangle
+  - Events list filters to the selected subsystem; Random Event respects the current filter
+  - Optional fallback to a PNG blueprint remains available, but JSON is preferred
+
+### Loop 3a (Ship Builder Refinements) - NEXT
+
+Planned enhancements to the JSON-based Ship Builder:
+- Multiple layouts: add a dropdown to switch between ship JSON files in ships/
+- Hover tooltips and hover highlight for rooms
+- In-app editor mode: drag-to-adjust room rects, snap-to-grid, save back to JSON
+- Visual themes: palettes for fills/outlines/labels; light/dark presets
+- Export: save current layout as a PNG snapshot
+- Validation: warn if a room name does not match any event subsystem
+- Optional background: faint starfield/gradient for ambience
 
 ## License
 

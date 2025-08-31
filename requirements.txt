@@ -1,0 +1,4 @@
+--extra-index-url https://PySimpleGUI.net/install
+PyYAML>=6.0,<7
+PySimpleGUI>=5.0.8,<6
+Pillow>=10,<11
